@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "reminder-app",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // global_fetch_strictly_public is required by the OAuth library to fetch client metadata safely.
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "observability": { "enabled": true },
+  // The IDs below are placeholders for local use. Put real ones in at deploy time.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "reminder-app",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "00000000000000000000000000000000" }],
+  "vars": {
+    // The public origin, with no trailing slash. OAuth tokens are bound to it.
+    "PUBLIC_URL": "http://localhost:8787",
+    "NTFY_URL": "https://ntfy.sh",
+  },
+  // Pings are sent from here, so it runs every minute.
+  "triggers": { "crons": ["* * * * *"] },
+  // Secrets are described in src/env.d.ts and .dev.vars.example.
+}

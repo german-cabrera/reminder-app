@@ -1,0 +1,8 @@
+# Copy to .dev.vars and fill in. Both must be long and random: openssl rand -hex 32
+API_TOKEN=
+OWNER_PASSWORD=
+
+# Optional. Pings go to this ntfy channel. Anyone who knows the name can read them, so make it
+# long and random. The token comes from your ntfy account and keeps the sending limit yours.
+NTFY_TOPIC=
+NTFY_TOKEN=
