@@ -73,3 +73,7 @@ Send `Authorization: Bearer <API_TOKEN>`. Times are milliseconds since 1970 in U
 - All pings go to one ntfy channel. More people would each need their own.
 - ntfy on iPhone cannot replace an old notification, so unanswered repeats pile up.
 - D1 is one SQLite database. Very heavy use would mean splitting it or moving to Postgres.
+
+## To reconsider later
+
+**The every-minute check for due pings.** It is simple, and if one run fails the next catches up. The alternative is an exact alarm for the next ping, using a Durable Object. That only wakes the service when needed, but every add, edit, snooze and answer has to reset the alarm, and a missed reset could mean no ping. Look at this again when there are many users, when pings need to be exact to the second, or when an app schedules its own.
