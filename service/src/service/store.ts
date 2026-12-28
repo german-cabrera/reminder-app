@@ -11,6 +11,7 @@ interface UserRow {
   settings: string
   seq: number
   updated_seq: number
+  pinged_through: number
 }
 
 interface ItemRow {
@@ -101,7 +102,9 @@ export class Store {
       .run()
   }
 
-  async user(): Promise<(User & { seq: number; updatedSeq: number }) | null> {
+  async user(): Promise<
+    (User & { seq: number; updatedSeq: number; pingedThrough: Instant }) | null
+  > {
     const row = await this.#db
       .prepare('SELECT * FROM users WHERE id = ?1')
       .bind(this.#userId)
@@ -113,6 +116,7 @@ export class Store {
         settings: storedSettings.parse(JSON.parse(row.settings)),
         seq: row.seq,
         updatedSeq: row.updated_seq,
+        pingedThrough: row.pinged_through,
       }
     )
   }
@@ -317,6 +321,36 @@ export class Store {
          FROM state WHERE occurrences.id = state.id`,
       )
       .bind(this.#userId, JSON.stringify(occurrenceIds))
+  }
+
+  /** Moves the mark for sent pings forward. False if another run got there first. */
+  async movePingMark(from: Instant, to: Instant): Promise<boolean> {
+    const { meta } = await this.#db
+      .prepare('UPDATE users SET pinged_through = ?3 WHERE id = ?1 AND pinged_through = ?2')
+      .bind(this.#userId, from, to)
+      .run()
+    return meta.changes === 1
+  }
+
+  async addPing(id: string, occurrenceId: string, now: Instant, expires: Instant) {
+    await this.#db.batch([
+      this.#db.prepare('DELETE FROM pings WHERE expires_at <= ?1').bind(now),
+      this.#db
+        .prepare(
+          `INSERT INTO pings (id, user_id, occurrence_id, sent_at, expires_at)
+           VALUES (?1, ?2, ?3, ?4, ?5)`,
+        )
+        .bind(id, this.#userId, occurrenceId, now, expires),
+    ])
+  }
+
+  /** The one lookup not tied to a user: the ping's random ID says whose it is. */
+  static async ping(db: D1Database, id: string, now: Instant) {
+    const row = await db
+      .prepare('SELECT user_id, occurrence_id FROM pings WHERE id = ?1 AND expires_at > ?2')
+      .bind(id, now)
+      .first<{ user_id: string; occurrence_id: string }>()
+    return row && { userId: row.user_id, occurrenceId: row.occurrence_id }
   }
 
   async eventOwners(ids: string[]): Promise<Map<string, string>> {

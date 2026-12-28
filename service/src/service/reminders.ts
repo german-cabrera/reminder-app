@@ -16,6 +16,20 @@ const FIRST_SYNC_DAYS = 62
 /** Phones and laptops can disagree with the server clock by a little. */
 const CLOCK_SLACK = minutes(5)
 
+/** A button still works the next day, for a late correction. */
+const PING_LASTS = minutes(2 * 24 * 60)
+
+export interface PingClaim {
+  from: Instant
+  mark: Instant
+}
+
+/** 128 random bits, safe to put in a link. */
+function randomKey(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  return [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
 export type OccurrenceView = StoredOccurrence & { status: Status }
 
 export type EventResult = { id: string } & (
@@ -251,20 +265,47 @@ export class Reminders {
 
   /** Pings due in the coming hours if nothing else is answered. */
   async pings(hours: number) {
-    const user = await this.#user()
-    await this.#fill(user)
     const now = this.#now()
     const from = Math.floor(now / minutes(1)) * minutes(1)
+    return { now, ...(await this.pingsBetween(from, from + minutes(hours * 60))) }
+  }
+
+  async pingsBetween(from: Instant, until: Instant) {
+    const user = await this.#user()
+    await this.#fill(user)
     const today = this.today(user)
     const occurrences = await this.#store.occurrencesBetween(
       addDays(today, -1),
       addDays(today, DAYS_AHEAD),
     )
     return {
-      now,
-      pings: planPings(occurrences, user, from, from + minutes(hours * 60)),
+      pings: planPings(occurrences, user, from, until),
       occurrences: this.#view(occurrences),
     }
+  }
+
+  /** Takes charge of sending pings up to `until`, so that no two runs send the same ones. */
+  async claimPings(until: Instant, latest: number): Promise<PingClaim | null> {
+    const { pingedThrough } = await this.#user()
+    if (pingedThrough >= until) return null
+    const claimed = await this.#store.movePingMark(pingedThrough, until)
+    return claimed ? { from: Math.max(pingedThrough, until - latest), mark: pingedThrough } : null
+  }
+
+  async releasePings(claim: PingClaim, until: Instant): Promise<void> {
+    await this.#store.movePingMark(until, claim.mark)
+  }
+
+  /** Makes the key to a ping's buttons. */
+  async openPing(occurrenceId: string): Promise<string> {
+    const id = randomKey()
+    const now = this.#now()
+    await this.#store.addPing(id, occurrenceId, now, now + PING_LASTS)
+    return id
+  }
+
+  static findPing(db: D1Database, id: string, now: Instant) {
+    return Store.ping(db, id, now)
   }
 
   /** A month as a grid: items down, days across. */

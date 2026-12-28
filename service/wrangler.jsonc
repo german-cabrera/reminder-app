@@ -19,6 +19,9 @@
   "vars": {
     // The public origin, with no trailing slash. OAuth tokens are bound to it.
     "PUBLIC_URL": "http://localhost:8787",
+    "NTFY_URL": "https://ntfy.sh",
   },
-  "secrets": { "required": ["API_TOKEN", "OWNER_PASSWORD"] },
+  // Pings are sent from here, so it runs every minute.
+  "triggers": { "crons": ["* * * * *"] },
+  // Secrets are described in src/env.d.ts and .dev.vars.example.
 }
