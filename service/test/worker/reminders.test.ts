@@ -186,8 +186,9 @@ describe('answers', () => {
   })
 
   it('goes by when things were tapped, not when they arrived', async () => {
-    const { reminders, occurrenceId, status } = await ready()
+    const { reminders, occurrenceId, status, goTo } = await ready()
     await reminders.record([event(occurrenceId, 'reopened', '2027-01-04 11:30')])
+    goTo('2027-01-04 12:05')
     await reminders.record([event(occurrenceId, 'done', '2027-01-04 11:00')])
     expect(await status()).toBe('open')
   })
