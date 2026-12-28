@@ -77,3 +77,5 @@ Send `Authorization: Bearer <API_TOKEN>`. Times are milliseconds since 1970 in U
 ## To reconsider later
 
 **The every-minute check for due pings.** It is simple, and if one run fails the next catches up. The alternative is an exact alarm for the next ping, using a Durable Object. That only wakes the service when needed, but every add, edit, snooze and answer has to reset the alarm, and a missed reset could mean no ping. Look at this again when there are many users, when pings need to be exact to the second, or when an app schedules its own.
+
+**Push to the iPhone app.** The first version of the app ships without it. The phone schedules pings from its own copy and syncs when it is opened. So something added or answered elsewhere, such as through Claude, may not reach the phone in time: a new item might not ping, and a finished one might still ping. With Apple's push service, the server would tell the phone about changes right away, and pings scheduled on the phone would stay as the offline backup. It needs a paid Apple developer account, a place to store each device's push token, and a sender in the service.
